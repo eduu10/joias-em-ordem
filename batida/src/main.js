@@ -84,6 +84,7 @@ const onRunEvents = (events, live) => {
     setPhase(finishRun(app));
     persist();
     platform.sendScore(app.bestTotal);
+    platform.event?.('level_completed', { coins: app.coinsWon, record: Boolean(app.record) });
     audio.play(app.record ? 'record' : 'coin');
   }
 };
@@ -187,6 +188,7 @@ const doubleCoins = async () => {
   const earned = await withBusy(() => platform.showRewarded(REWARD_ID_DOUBLE));
   if (!earned || app.doubled) return toast(strings.adUnavailable);
   app = { ...app, profile: addCoins(app.profile, app.coinsWon), coinsWon: app.coinsWon * 2, doubled: true };
+  platform.event?.('reward_used', { reward: REWARD_ID_DOUBLE });
   persist();
   audio.play('record');
 };
@@ -196,6 +198,7 @@ const freeTry = async (car) => {
   const result = earned ? useFreeTry(app.profile, car.id) : { ok: false };
   if (!result.ok) return toast(strings.adUnavailable);
   app = { ...app, profile: result.profile, trialCar: car.id };
+  platform.event?.('reward_used', { reward: REWARD_ID_TRY, car: car.id });
   persist();
   setPhase(toTracks(app));
 };
@@ -254,7 +257,7 @@ const handleTap = (x, y) => {
     case PHASE.TITLE: audio.play('click'); return setPhase(toGarage(app));
     case PHASE.GARAGE: return tapGarage(x, y);
     case PHASE.TRACKS: return tapTracks(x, y);
-    case PHASE.AIM: audio.play('launch'); setPhase(launch(app)); return resetCamera();
+    case PHASE.AIM: audio.play('launch'); setPhase(launch(app)); platform.event?.('level_started', { car: currentCar(app)?.id ?? '' }); return resetCamera();
     case PHASE.RESULT: return tapResult(x, y);
     case PHASE.REPLAY: return setPhase({ ...app, phase: PHASE.RESULT });
     default:

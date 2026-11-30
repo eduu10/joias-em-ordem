@@ -46,6 +46,22 @@ const watchAd = (eventName, start) => new Promise((resolve) => {
   try { start(); } catch (e) { report('showAd', e); sdk.advertisement.off?.(eventName, onState); resolve(false); }
 });
 
+const LEVEL_MESSAGES = new Set(['level_started', 'level_completed', 'level_failed']);
+const BANNER_SCREENS = new Set(['level_completed', 'level_failed', 'menu_opened']);
+const flat = (data) => Object.fromEntries(Object.entries(data)
+  .filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v)));
+let bannerOn = false;
+const showBanner = () => {
+  if (bannerOn || !safe(() => sdk.advertisement.isBannerSupported, false)) return;
+  bannerOn = true;
+  try { sdk.advertisement.showBanner('bottom'); } catch (e) { report('showBanner', e); }
+};
+const hideBanner = () => {
+  if (!bannerOn) return;
+  bannerOn = false;
+  try { sdk.advertisement.hideBanner(); } catch (e) { report('hideBanner', e); }
+};
+
 const pauseListeners = { pause: [], resume: [] };
 if (sdk) {
   safe(() => sdk.platform.on(sdk.EVENT_NAME.PAUSE_STATE_CHANGED, (isPaused) => {
@@ -62,6 +78,19 @@ export const platform = Object.freeze({
 
   gameReady() {
     try { sdk?.platform.sendMessage('game_ready'); } catch (e) { report('gameReady', e); }
+  },
+
+  // So existe na versao Playgama: os jogos chamam platform.event?.(nome, dados).
+  // level_* vira mensagem da plataforma (o Bridge ja registra a analise junto); o resto vai para analytics.
+  // Banner: so em tela parada (menu/resultado) e escondido ao comecar a jogar.
+  event(name, data = {}) {
+    if (!sdk) return;
+    try {
+      if (LEVEL_MESSAGES.has(name)) sdk.platform.sendMessage(name);
+      else sdk.analytics.send(name, flat(data));
+      if (name === 'level_started') hideBanner();
+      if (BANNER_SCREENS.has(name)) showBanner();
+    } catch (e) { report(`event ${name}`, e); }
   },
 
   async loadData() {

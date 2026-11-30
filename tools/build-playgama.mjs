@@ -23,6 +23,10 @@ export const makeConfig = (ids) => ({
   leaderboards: [{ id: 'main', isMain: true }],
 });
 
+// Na Playgama quem decide a frequencia do intersticial e o Bridge: o jogo pede em toda pausa natural.
+export const everyPause = (configSource) =>
+  configSource.replace(/(interstitialEvery\w+\s*:\s*)\d+/g, '$11');
+
 export const transformHtml = (html) => {
   if (!YT_SCRIPT.test(html) || !html.includes(MAIN_SCRIPT)) throw new Error('index.html fora do padrao esperado');
   return html
@@ -45,6 +49,8 @@ const build = (game) => {
   cpSync(join(ASSETS, 'boot.js'), join(dest, 'boot.js'));
   cpSync(join(ASSETS, 'playgama-bridge.js'), join(dest, 'playgama-bridge.js'));
   writeFileSync(join(dest, 'index.html'), transformHtml(readFileSync(join(src, 'index.html'), 'utf8')));
+  const configPath = join(dest, 'src', 'config.js');
+  writeFileSync(configPath, everyPause(readFileSync(configPath, 'utf8')));
   const ids = rewardIds(readFileSync(join(src, 'src', 'config.js'), 'utf8'));
   writeFileSync(join(dest, 'playgama-bridge-config.json'), `${JSON.stringify(makeConfig(ids), null, 2)}\n`);
 

@@ -97,6 +97,7 @@ const onOver = () => {
   audio.play('over');
   persist();
   platform.sendScore(state.best);
+  platform.event?.('level_failed', { score: state.score, best: state.best, reason: 'game_over' });
 };
 
 const onEvent = (event) => {
@@ -174,6 +175,7 @@ const stopLoop = () => {
 };
 
 const beginRun = () => {
+  platform.event?.('level_started', { run: true });
   const bestAtStart = state.best;
   state = startRun(state, newSeed());
   ui = { ...ui, ...EMPTY_UI, fx: [], firstRun: runsStarted === 0, bestAtStart };
@@ -206,6 +208,7 @@ const reviveWithAd = async () => {
   const earned = await platform.showRewarded(REWARD_ID_REVIVE).finally(() => { busy = false; });
   if (!earned) { toast(strings.adUnavailable); return; }
   state = revive(state);
+  platform.event?.('revive_used', {});
   ui = { ...ui, shake: 0, flash: 0.4, flashColor: FLASH.shield, slideAmount: 0 };
   audio.play('revive');
 };

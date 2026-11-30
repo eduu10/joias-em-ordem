@@ -108,6 +108,8 @@ const onRunEnd = () => {
   synth.playSound('over');
   persist();
   platform.sendScore(save.best);
+  const lost = game.lives <= 0;
+  platform.event?.(lost ? 'level_failed' : 'level_completed', { mode: game.mode, score: game.score, reason: lost ? 'out_of_lives' : '' });
 };
 
 const onEvent = (event) => {
@@ -232,6 +234,7 @@ const startGame = async (mode) => {
   ui = { ...ui, screen: SCREEN.GAME, fx: [], silent: !synth.isSupported(), needTap: false, tapAt: -1, overT: 0 };
   if (!synth.isSupported()) toast(strings.noAudio);
   applyResult(createGame({ mode, dateKey: today }, rng));
+  platform.event?.('level_started', { mode });
 };
 
 // O anuncio com recompensa so abre depois de o jogador tocar no botao que diz isso.
@@ -241,6 +244,7 @@ const reviveWithAd = async () => {
   if (!earned) return toast(strings.adUnavailable);
   // Quem acabou de ver um anuncio para continuar nao leva outro logo em seguida.
   interstitialDue = false;
+  platform.event?.('revive_used', {});
   return applyResult(revive(game, rng));
 };
 

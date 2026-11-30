@@ -69,6 +69,7 @@ const onEvent = (event) => {
   if (!state.revived) runsEnded += 1;
   persist();
   platform.sendScore(state.best);
+  platform.event?.('level_failed', { score: state.score, best: state.best, reason: 'game_over' });
 };
 
 const apply = (result) => {
@@ -104,6 +105,7 @@ const stopLoop = () => {
 };
 
 const beginRun = () => {
+  platform.event?.('level_started', { run: true });
   state = startRun(state, newSeed());
   ui = { ...EMPTY_UI, time: ui.time };
   audio.play('start');
@@ -124,6 +126,7 @@ const reviveWithAd = async () => {
   busy = true;
   const earned = await platform.showRewarded(REWARD_ID_REVIVE).finally(() => { busy = false; });
   if (!earned) return toast(strings.adUnavailable);
+  platform.event?.('revive_used', {});
   return apply(revive(state));
 };
 

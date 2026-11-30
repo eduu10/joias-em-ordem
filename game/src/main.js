@@ -67,6 +67,7 @@ const loadLevel = (level) => {
   layout = computeLayout(view, session.jars.length, session.capacity);
   stuck = false;
   fx = { ...fx, ...EMPTY_FX, particles: [] };
+  platform.event?.('level_started', { level });
 };
 
 const landFlight = (flight) => {
@@ -153,7 +154,9 @@ const handleJar = (index) => {
     startFlight(result.event);
     session = result.session;
     stuck = !result.event.won && !hasMoves(session.jars, session.capacity);
+    if (stuck) platform.event?.('level_failed', { level: session.level, reason: 'no_moves' });
     if (result.event.won) {
+      platform.event?.('level_completed', { level: session.level, moves: session.moves });
       progress = { ...progress, level: session.level + 1 };
       persist();
       platform.sendScore(session.level);
@@ -208,6 +211,7 @@ const acceptOffer = async () => {
   if (!earned) return toast(strings.adUnavailable);
   progress = { ...progress, hints: progress.hints + CONFIG.hintsPerAd };
   persist();
+  platform.event?.('reward_used', { reward: REWARD_ID_HINTS, level: session.level });
   toast(strings.hintsEarned);
   audio.play('jar');
 };

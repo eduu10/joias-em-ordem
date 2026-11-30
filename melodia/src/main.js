@@ -90,6 +90,8 @@ const finishMatch = () => {
   interstitialDue = profile.matches % CONFIG.interstitialEveryMatches === 0;
   persist();
   platform.sendScore(profile.best);
+  const won = result.summary.outcome === OUTCOME.WIN;
+  platform.event?.(won ? 'level_completed' : 'level_failed', { outcome: result.summary.outcome, reason: won ? '' : 'lost_match' });
 };
 
 const onRoundEnd = (event) => {
@@ -229,6 +231,7 @@ const startMatch = async (category, double) => {
   roundClock = heldClock();
   ui = { ...ui, fx: [], summary: null, popPlayer: 0, popRival: 0, needTap: false };
   goTo(SCREEN.MATCH);
+  platform.event?.('level_started', { category, double: Boolean(double) });
 };
 
 // Os anuncios com recompensa so abrem depois de o jogador tocar no botao que diz isso.
@@ -236,6 +239,7 @@ const rematchWithAd = async () => {
   busy = true;
   const earned = await platform.showRewarded(REWARD_ID_REMATCH).finally(() => { busy = false; });
   if (!earned) return toast(strings.adUnavailable);
+  platform.event?.('reward_used', { reward: REWARD_ID_REMATCH });
   // Quem acabou de ver um anuncio para a revanche nao leva outro logo em seguida.
   interstitialDue = false;
   return startMatch(match.category, true);
@@ -246,6 +250,7 @@ const homeBonusWithAd = async () => {
   const earned = await platform.showRewarded(REWARD_ID_HOME_COINS).finally(() => { busy = false; });
   if (!earned) return toast(strings.adUnavailable);
   profile = claimHomeAd(profile);
+  platform.event?.('reward_used', { reward: REWARD_ID_HOME_COINS });
   ui = { ...ui, coinPop: 1 };
   toast(`${strings.adBonus} +${CONFIG.homeAdCoins}`);
   synth.playSound('coin');

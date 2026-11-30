@@ -105,6 +105,7 @@ const onOver = (event) => {
   audio.play('over');
   persist();
   platform.sendScore(state.best);
+  platform.event?.('level_failed', { score: state.score, best: state.best, reason: 'game_over' });
 };
 
 const onEvent = (event) => {
@@ -172,6 +173,7 @@ const stopLoop = () => {
 };
 
 const beginRun = () => {
+  platform.event?.('level_started', { run: true });
   state = startRun(state, newSeed());
   ui = { ...ui, ...EMPTY_UI, fx: [], squash: {}, keys: { left: false, right: false } };
   audio.play('start');
@@ -205,6 +207,7 @@ const continueWithAd = async () => {
   }
   const before = state.bodies;
   state = revive(state);
+  platform.event?.('revive_used', {});
   const kept = new Set(state.bodies.map((body) => body.id));
   addFx(before.filter((body) => !kept.has(body.id)).map((body) => sparks(body.x, body.y, TIERS[body.tier].color, 10)));
   ui = { ...ui, shout: null, toast: { text: strings.continued, t: 0 } };
