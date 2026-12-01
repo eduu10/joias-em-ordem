@@ -27,7 +27,7 @@ GAMES = [
     ("complete-a-cantiga.webp", "finish-the-song", ["FINISH", "THE SONG!"]),
     ("batida-total-raw.webp", "total-crash", ["TOTAL", "CRASH"]),
     ("lilice.webp", "lilice", ["LILICE", "MY BUNNY"]),
-    ("formigolas.webp", "formigolas", ["FORMIGOLAS", "ANT BATTLE"]),
+    ("formigolas.webp", "formiguerra", ["FORMIGUERRA", "ANT BATTLE"]),
 ]
 
 
