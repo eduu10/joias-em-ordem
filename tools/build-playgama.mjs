@@ -25,13 +25,13 @@ export const makeConfig = (ids) => ({
 
 // Na Playgama quem decide a frequencia do intersticial e o Bridge: o jogo pede em toda pausa natural.
 export const everyPause = (configSource) =>
-  configSource.replace(/(interstitialEvery\w+\s*:\s*)\d+/g, '$11');
+  configSource.replace(/(\binterstitialEvery\w+\s*:\s*)\d+/g, '$11');
 
 export const transformHtml = (html) => {
   if (!YT_SCRIPT.test(html) || !html.includes(MAIN_SCRIPT)) throw new Error('index.html fora do padrao esperado');
   return html
     .replace(YT_SCRIPT, '')
-    .replace(/<head>/, '<head>\n  <script src="playgama-bridge.js"></script>')
+    .replace(/<head>/, '<head>\n  <script src="playgama-bridge.js"></script>\n  <script src="pg-perf.js"></script>')
     .replace(MAIN_SCRIPT, '<script type="module" src="boot.js"></script>');
 };
 
@@ -48,6 +48,7 @@ const build = (game) => {
   cpSync(join(ASSETS, 'platform.js'), join(dest, 'src', 'platform.js'));
   cpSync(join(ASSETS, 'boot.js'), join(dest, 'boot.js'));
   cpSync(join(ASSETS, 'playgama-bridge.js'), join(dest, 'playgama-bridge.js'));
+  cpSync(join(ASSETS, 'pg-perf.js'), join(dest, 'pg-perf.js'));
   writeFileSync(join(dest, 'index.html'), transformHtml(readFileSync(join(src, 'index.html'), 'utf8')));
   const configPath = join(dest, 'src', 'config.js');
   writeFileSync(configPath, everyPause(readFileSync(configPath, 'utf8')));

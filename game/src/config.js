@@ -15,6 +15,8 @@ export const CONFIG = Object.freeze({
   liftSeconds: 0.14,
   bounceSeconds: 0.24,
   hintSeconds: 2.6,
+  guidedLevels: 2,
+  guideIdleSeconds: 3,
   toastSeconds: 2.2,
   introSeconds: 0.45,
   winDelaySeconds: 0.7,

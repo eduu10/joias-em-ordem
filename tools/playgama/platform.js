@@ -47,6 +47,16 @@ const watchAd = (eventName, start) => new Promise((resolve) => {
 });
 
 const LEVEL_MESSAGES = new Set(['level_started', 'level_completed', 'level_failed']);
+const PROGRESSION = {
+  level_started: 'progression_started', level_completed: 'progression_completed', level_failed: 'progression_failed',
+};
+// Telemetria por fase: level_id e step_index sao o numero da fase (ou "run" nos jogos de partida sem fase).
+const progression = (data) => {
+  const out = flat(data);
+  const level = Number.isFinite(data.level) ? data.level : null;
+  return { ...out, level_id: level === null ? 'run' : `level_${level}`, ...(level === null ? {} : { step_index: level }) };
+};
+const perf = () => (typeof window !== 'undefined' ? window.__pgPerf : undefined);
 const BANNER_SCREENS = new Set(['level_completed', 'level_failed', 'menu_opened']);
 const flat = (data) => Object.fromEntries(Object.entries(data)
   .filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v)));
@@ -65,6 +75,7 @@ const hideBanner = () => {
 const pauseListeners = { pause: [], resume: [] };
 if (sdk) {
   safe(() => sdk.platform.on(sdk.EVENT_NAME.PAUSE_STATE_CHANGED, (isPaused) => {
+    perf()?.pause(isPaused);
     if (isPaused) { adClock?.hold(); pauseListeners.pause.forEach((cb) => cb()); }
     else { adClock?.arm(); pauseListeners.resume.forEach((cb) => cb()); }
   }));
@@ -86,9 +97,12 @@ export const platform = Object.freeze({
   event(name, data = {}) {
     if (!sdk) return;
     try {
-      if (LEVEL_MESSAGES.has(name)) sdk.platform.sendMessage(name);
-      else sdk.analytics.send(name, flat(data));
-      if (name === 'level_started') hideBanner();
+      if (LEVEL_MESSAGES.has(name)) {
+        sdk.platform.sendMessage(name);
+        sdk.analytics.send(PROGRESSION[name], progression(data));
+      } else sdk.analytics.send(name, flat(data));
+      if (name === 'level_started') { hideBanner(); perf()?.start(); }
+      if (name === 'level_completed' || name === 'level_failed') perf()?.stop();
       if (BANNER_SCREENS.has(name)) showBanner();
     } catch (e) { report(`event ${name}`, e); }
   },

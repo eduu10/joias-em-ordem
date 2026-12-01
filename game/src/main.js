@@ -98,6 +98,8 @@ const update = (dt) => {
   };
   if (flight && flight.t >= 1) landFlight(flight);
   if (offerT !== null) offerT += dt;
+  idleT += dt;
+  if (idleT >= CONFIG.guideIdleSeconds) guideFirstLevels();
 };
 
 const frame = (time) => {
@@ -148,6 +150,7 @@ const startFlight = (event) => {
 };
 
 const handleJar = (index) => {
+  idleT = 0;
   const previousLift = fx.liftT;
   const result = tapJar(session, index);
   if (result.event.type === EVENT.MOVE) {
@@ -171,6 +174,16 @@ const handleJar = (index) => {
     fx = { ...fx, liftT: previousLift };
     audio.play('back');
   }
+};
+
+// Nas primeiras fases, quem fica parado ganha a seta da proxima jogada de graca (nao gasta dica).
+let idleT = 0;
+const guideFirstLevels = () => {
+  idleT = 0;
+  const calm = !fx.hint && !fx.flight && offerT === null && session.selected === null && session.phase !== PHASE.WON;
+  if (session.level > CONFIG.guidedLevels || !calm || stuck) return;
+  const path = solve(session.jars, session.capacity, CONFIG.solverNodeLimit);
+  if (path && path.length > 0) fx = { ...fx, hint: { from: path[0].from, to: path[0].to, t: 0 } };
 };
 
 const useHint = () => {

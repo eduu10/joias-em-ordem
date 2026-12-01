@@ -50,9 +50,9 @@ test('adaptador: eventos de fase viram mensagem, o resto analytics, banner so fo
   platform.event('level_started', { level: 2 });
   platform.event('shop_opened', { source: 'menu', bad: { x: 1 } });
   assert.deepEqual(calls, [
-    'msg:level_started',
-    'msg:level_completed', 'banner:show',
-    'msg:level_started', 'banner:hide',
+    'msg:level_started', 'an:progression_started:{"level":1,"level_id":"level_1","step_index":1}',
+    'msg:level_completed', 'an:progression_completed:{"level":1,"level_id":"level_1","step_index":1}', 'banner:show',
+    'msg:level_started', 'an:progression_started:{"level":2,"level_id":"level_2","step_index":2}', 'banner:hide',
     'an:shop_opened:{"source":"menu"}',
   ]);
   delete globalThis.bridge;
