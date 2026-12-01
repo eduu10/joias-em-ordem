@@ -75,8 +75,8 @@ def main():
         art = Image.open(ART / art_name).convert("RGB")
         tall(art, (1080, 1920), 0.24, lines).save(OUT / f"{out_id}-portrait.png")
         tall(art, (800, 800), 0.34, lines).save(OUT / f"{out_id}-square.png")
-        native = WIDE / f"{out_id}.webp"
-        land = wide_native(Image.open(native).convert("RGB"), lines) if native.exists() else wide(art, lines)
+        native = next((p for p in (WIDE / f"{out_id}.png", WIDE / f"{out_id}.webp") if p.exists()), None)
+        land = wide_native(Image.open(native).convert("RGB"), lines) if native else wide(art, lines)
         land.convert("RGB").save(OUT / f"{out_id}-landscape.png")
         print(out_id)
 
