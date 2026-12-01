@@ -59,13 +59,25 @@ def wide(art, lines):
     return b3d.draw_title(bg, lines, (70, 160, w - fit.width - 120, h - 160)) or bg
 
 
+WIDE = HERE.parent / "art3d" / "wide"
+
+
+def wide_native(art, lines):
+    """Paisagem no estilo do Booty Rush: arte horizontal inteira e titulo grande no topo."""
+    w, h = 1920, 1080
+    img = shade_top(b3d.cover_crop(art, (w, h)), 0.36)
+    return b3d.draw_title(img, lines, (420, 20, w - 420, 400)) or img
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     for art_name, out_id, lines in GAMES:
         art = Image.open(ART / art_name).convert("RGB")
         tall(art, (1080, 1920), 0.24, lines).save(OUT / f"{out_id}-portrait.png")
         tall(art, (800, 800), 0.34, lines).save(OUT / f"{out_id}-square.png")
-        wide(art, lines).convert("RGB").save(OUT / f"{out_id}-landscape.png")
+        native = WIDE / f"{out_id}.webp"
+        land = wide_native(Image.open(native).convert("RGB"), lines) if native.exists() else wide(art, lines)
+        land.convert("RGB").save(OUT / f"{out_id}-landscape.png")
         print(out_id)
 
 
